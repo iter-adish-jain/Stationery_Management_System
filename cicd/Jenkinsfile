@@ -1,0 +1,61 @@
+pipeline {
+    agent any
+
+    environment {
+        COMPOSE_PROJECT_NAME = 'stationery-app'
+    }
+
+    stages {
+        stage('Checkout') {
+            steps {
+                // Assuming this is checked out from a Git repo.
+                checkout scm
+            }
+        }
+        
+        stage('Build Frontend and Backend Images') {
+            steps {
+                dir('cicd') {
+                    // This will build all Dockerfiles specified in docker-compose.yml
+                    echo "Building Docker Images using docker-compose..."
+                    // Use docker compose (v2)
+                    bat 'docker compose build'
+                }
+            }
+        }
+        
+        stage('Deploy with Docker Compose') {
+            steps {
+                dir('cicd') {
+                    echo "Deploying applications using docker-compose..."
+                    // Start all containers in detached mode
+                    bat 'docker compose up -d'
+                }
+            }
+        }
+        
+        stage('Health Check') {
+            steps {
+                dir('cicd') {
+                    echo "Checking status of running containers..."
+                    bat 'docker compose ps'
+                }
+            }
+        }
+    }
+    
+    post {
+        always {
+            echo "Pipeline execution completed."
+        }
+        success {
+            echo "Successfully deployed all services!"
+        }
+        failure {
+            echo "Deployment failed. Check logs."
+            // Optionally, you might want to bring down the stack if it partially failed,
+            // or leave it up for debugging.
+            // dir('cicd') { bat 'docker compose down' }
+        }
+    }
+}
